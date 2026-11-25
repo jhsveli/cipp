@@ -227,11 +227,11 @@ NODE_SELECTION = """
             totalCount
             nodes { body author { login } }
           }
-          reviewThreads(first: 30) {
+          reviewThreads(first: 20) {
             totalCount
             nodes {
               isResolved
-              comments(first: 10) { nodes { body author { login } } }
+              comments(first: 5) { nodes { body author { login } } }
             }
           }
           latestOpinionatedReviews(last: 20) {
@@ -284,6 +284,7 @@ TAB = TabConfig(
 	title="My open PRs",
 	alias="created",
 	search_query=SEARCH_QUERY,
+	search_first=20,  # threads × comments per PR make this the costly block
 	node_selection=NODE_SELECTION,
 	jq_projection=JQ_PROJECTION,
 	post_process=post_process,

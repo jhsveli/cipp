@@ -175,6 +175,7 @@ TAB = TabConfig(
 	title="Open PRs awaiting review",
 	alias="reviews",
 	search_query=SEARCH_QUERY,
+	search_first=50,
 	extra_search=EXTRA_SEARCH,
 	node_selection=NODE_SELECTION,
 	jq_projection=JQ_PROJECTION,

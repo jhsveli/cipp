@@ -121,6 +121,9 @@ class TabConfig:
 	# grouping operator, so "matches query A or query B" needs two separate
 	# search() calls unioned client-side rather than one query string.
 	extra_search: dict[str, str] = field(default_factory=dict)
+	# search() page size (also for extra_search). GraphQL cost scales with the
+	# *requested* sizes (× nested connections), not results — keep it tight.
+	search_first: int = 100
 	status_bar: Callable[[dict], str] = lambda pr: ""
 	columns: list[ColumnSpec] = field(default_factory=list)
 	pr_label: Callable[[dict], str] = lambda pr: f"{pr['number']:>6} {pr['title']}"
@@ -639,11 +642,11 @@ class PRMenuApp(App):
 		# plus any extra_search blocks a tab needs (see TabConfig.extra_search).
 		blocks = []
 		for ts in self._combined_tabs():
-			blocks.append(f"""  {ts.config.alias}: search(query: "{ts.config.search_query}", type: ISSUE, first: 100) {{
+			blocks.append(f"""  {ts.config.alias}: search(query: "{ts.config.search_query}", type: ISSUE, first: {ts.config.search_first}) {{
     edges {{ node {{ ... on PullRequest {{ {ts.config.node_selection} }} }} }}
   }}""")
 			for alias, query in ts.config.extra_search.items():
-				blocks.append(f"""  {alias}: search(query: "{query}", type: ISSUE, first: 100) {{
+				blocks.append(f"""  {alias}: search(query: "{query}", type: ISSUE, first: {ts.config.search_first}) {{
     edges {{ node {{ ... on PullRequest {{ {ts.config.node_selection} }} }} }}
   }}""")
 		return "{\n  viewer { login name }\n" + "\n".join(blocks) + "\n}"
