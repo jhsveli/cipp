@@ -11,6 +11,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import DataTable, Header, Markdown, Static, TabbedContent, TabPane
 
+from . import prefs
 from .cmd import exec_json
 from .update import Updater
 
@@ -299,6 +300,13 @@ class PRMenuApp(App):
 			)
 			for i, cfg in enumerate(tabs)
 		]
+		self._prefs = prefs.load()
+		saved = self._prefs.get("sort")
+		for ts in self._tabs:
+			s = saved.get(ts.config.name) if isinstance(saved, dict) else None
+			# Drop sorts on columns that no longer exist.
+			if isinstance(s, list) and len(s) == 2 and s[0] in dict(self._sort_columns(ts)):
+				ts.sort = (s[0], bool(s[1]))
 
 	def compose(self) -> ComposeResult:
 		yield Header()
@@ -341,6 +349,7 @@ class PRMenuApp(App):
 				table.add_column(col.label, key=col.key, width=width)
 			table.add_column(noun_label(ts.config), key="pr", width=10)
 			table.add_column(ts.config.status_label, key="status", width=ts.config.status_width)
+		self._render_sort()  # ▲/▼ for sorts restored from prefs
 		self._refresh_all()
 		for i, ts in enumerate(self._tabs):
 			if ts.config.fetch is not None:
@@ -1363,6 +1372,10 @@ class PRMenuApp(App):
 
 	def _set_sort(self, i: int, sort: tuple[str, bool] | None) -> None:
 		ts = self._tabs[i]
+		if sort != ts.sort:
+			sorts = self._prefs.setdefault("sort", {})
+			sorts[ts.config.name] = list(sort) if sort else None
+			prefs.save(self._prefs)
 		ts.sort = sort
 		self._apply_prs(i, ts.source_prs)  # re-sorts; no-op mid-action (next fetch)
 		self._render_sort()
